@@ -36,6 +36,29 @@ private val ChartColors = listOf(
 )
 
 @Composable
+fun MonthlyComparisonChart(currentLabel: String, currentMinor: Long, previousLabel: String, previousMinor: Long, currency: CurrencyCode) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("\u672c\u6708\u4e0e\u4e0a\u6708\u652f\u51fa\u5bf9\u6bd4")
+        val maxValue = maxOf(currentMinor, previousMinor, 1L).toFloat()
+        Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+            val baseline = size.height - 12.dp.toPx()
+            val barWidth = 48.dp.toPx()
+            val positions = listOf(size.width * 0.32f, size.width * 0.68f)
+            val values = listOf(currentMinor, previousMinor)
+            val colors = listOf(Color(0xFF2F80ED), Color(0xFF9BBCE8))
+            positions.forEachIndexed { index, x ->
+                val height = (values[index].toFloat() / maxValue) * (size.height - 30.dp.toPx())
+                drawRect(colors[index], Offset(x - barWidth / 2f, baseline - height), Size(barWidth, height))
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+            Column { Text(currentLabel); Text(MoneyFormatter.formatMinor(currentMinor, currency, false)) }
+            Column { Text(previousLabel); Text(MoneyFormatter.formatMinor(previousMinor, currency, false)) }
+        }
+    }
+}
+
+@Composable
 fun CategoryPieChart(
     rows: List<CategoryExpenseSummary>,
     totalMinor: Long,
@@ -43,9 +66,9 @@ fun CategoryPieChart(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("分类支出占比")
+        Text("\u5206\u7c7b\u652f\u51fa\u5360\u6bd4")
         if (totalMinor <= 0L || rows.isEmpty()) {
-            Text("当前范围暂无 ${currency.name} 支出")
+            Text("\u5f53\u524d\u8303\u56f4\u6682\u65e0 ${currency.name} \u652f\u51fa")
             return@Column
         }
         Canvas(modifier = Modifier.fillMaxWidth().height(220.dp)) {
@@ -85,7 +108,7 @@ fun ExpenseLineChart(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title)
         if (points.isEmpty()) {
-            Text("当前范围暂无 ${currency.name} 支出")
+            Text("\u5f53\u524d\u8303\u56f4\u6682\u65e0 ${currency.name} \u652f\u51fa")
             return@Column
         }
         val maxAmount = points.maxOfOrNull { it.amountMinor } ?: 0L
@@ -104,7 +127,11 @@ fun ExpenseLineChart(
 
             val yMax = maxAmount.coerceAtLeast(1L).toFloat()
             val coordinates = points.mapIndexed { index, point ->
-                val x = if (points.size == 1) left else left + chartWidth * index / (points.size - 1)
+                val x = if (points.size == 1) {
+                    left
+                } else {
+                    left + chartWidth * index / (points.size - 1)
+                }
                 val y = top + chartHeight - (point.amountMinor.toFloat() / yMax * chartHeight)
                 Offset(x, y)
             }
