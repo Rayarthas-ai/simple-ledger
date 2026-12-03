@@ -26,10 +26,7 @@ import com.arthas.simpleledger.ui.statistics.StatisticsScreen
 import com.arthas.simpleledger.ui.statistics.StatisticsViewModel
 
 enum class AppTab(val label: String) {
-    ADD("记账"),
-    HISTORY("流水"),
-    STATISTICS("统计"),
-    SETTINGS("设置")
+    ADD("\u8bb0\u8d26"), HISTORY("\u8bb0\u5f55"), STATISTICS("\u7edf\u8ba1"), SETTINGS("\u8bbe\u7f6e")
 }
 
 class MainActivity : ComponentActivity() {
@@ -41,24 +38,17 @@ class MainActivity : ComponentActivity() {
         val historyVm by viewModels<HistoryViewModel> { factory }
         val statisticsVm by viewModels<StatisticsViewModel> { factory }
         val settingsVm by viewModels<SettingsViewModel> { factory }
-
         setContent {
             MaterialTheme {
                 var tab by rememberSaveable { mutableStateOf(AppTab.ADD) }
-                Scaffold(
-                    bottomBar = {
-                        NavigationBar {
-                            AppTab.entries.forEach {
-                                NavigationBarItem(
-                                    selected = tab == it,
-                                    onClick = { tab = it },
-                                    label = { Text(it.label) },
-                                    icon = { Text(it.label.first().toString()) }
-                                )
-                            }
+                Scaffold(bottomBar = {
+                    NavigationBar {
+                        AppTab.entries.forEach { item ->
+                            NavigationBarItem(selected = tab == item, onClick = { tab = item },
+                                label = { Text(item.label) }, icon = { Text(item.label.take(1)) })
                         }
                     }
-                ) { padding ->
+                }) { padding ->
                     val modifier = Modifier.padding(padding)
                     when (tab) {
                         AppTab.ADD -> AddScreen(addVm, modifier)
