@@ -14,12 +14,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 
 data class AddUiState(
     val amount: String = "",
     val currency: CurrencyCode = CurrencyCode.PHP,
     val category: Category? = null,
     val note: String = "",
+    val date: LocalDate = LocalDate.now(),
     val savedMessage: String? = null,
     val canSave: Boolean = false
 )
@@ -32,15 +35,17 @@ class AddViewModel(
     private val currency = MutableStateFlow(CurrencyCode.PHP)
     private val category = MutableStateFlow<Category?>(null)
     private val note = MutableStateFlow("")
+    private val date = MutableStateFlow(LocalDate.now())
     private val savedMessage = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<AddUiState> =
-        combine(amount, currency, category, note, savedMessage) { amount, currency, category, note, message ->
+        combine(amount, currency, category, note, date, savedMessage) { amount, currency, category, note, date, message ->
             AddUiState(
                 amount = amount,
                 currency = currency,
                 category = category,
                 note = note,
+                date = date,
                 savedMessage = message,
                 canSave = MoneyFormatter.parseToMinor(amount) != null && category != null
             )
@@ -71,6 +76,19 @@ class AddViewModel(
         note.value = value.take(80)
     }
 
+    fun setDate(value: LocalDate) { date.value = value }
+
+    fun applyReceipt(amountText: String?, description: String, detectedCategory: Category?) {
+        amountText?.let { if (MoneyFormatter.parseToMinor(it) != null) amount.value = it }
+        if (description.isNotBlank()) note.value = description.take(80)
+        detectedCategory?.let { category.value = it }
+        savedMessage.value = null
+    }
+
+    fun setStatusMessage(message: String?) {
+        savedMessage.value = message
+    }
+
     fun save() {
         val minor = MoneyFormatter.parseToMinor(amount.value) ?: return
         val selectedCategory = category.value ?: return
@@ -80,13 +98,14 @@ class AddViewModel(
                     amountMinor = minor,
                     currency = currency.value,
                     category = selectedCategory,
-                    timestamp = System.currentTimeMillis(),
+                    timestamp = date.value.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
                     note = note.value.ifBlank { null }
                 )
             )
             amount.value = ""
             note.value = ""
-            savedMessage.value = "已保存"
+            date.value = LocalDate.now()
+            savedMessage.value = "\u5df2\u4fdd\u5b58"
         }
     }
 }
